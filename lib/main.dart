@@ -1,14 +1,58 @@
 import 'dart:io';
 
-double round2(double v) {
-  return (v * 100).round() / 100;
+String? readLine(String label) {
+  stdout.write(label);
+  final input = stdin.readLineSync();
+  return input?.trim();
 }
 
-String php(double a) {
-  return 'PHP ${a.toStringAsFixed(2)}';
+int? readWholeNumber(String label) {
+  final text = readLine(label);
+  return text == null ? null : int.tryParse(text);
+}
+
+double? readDecimal(String label) {
+  final text = readLine(label);
+  return text == null ? null : double.tryParse(text);
+}
+
+String pesos(num value) => 'PHP ${value.toStringAsFixed(2)}';
+
+double round2(double v) => (v * 100).round() / 100;
+
+String readRequiredName(String label) {
+  while (true) {
+    final name = readLine(label);
+    if (name == null) return '';
+    if (name.isNotEmpty) return name;
+    print('Name cannot be empty.');
+  }
+}
+
+bool readYesNo(String label) {
+  while (true) {
+    final raw = readLine(label);
+    if (raw == null) return false;
+    final choice = raw.toUpperCase();
+    if (choice == 'Y') return true;
+    if (choice == 'N') return false;
+    print('Enter Y or N.');
+  }
+}
+
+void showMenu() {
+  print('\n--- PRODUCT MENU ---');
+  print('101 - Keyboard (${pesos(850.00)})');
+  print('102 - Mouse (${pesos(450.00)})');
+  print('103 - USB Flash Drive (${pesos(650.00)})');
+  print('104 - Headset (${pesos(1200.00)})');
+  print('105 - Webcam (${pesos(1500.00)})');
+  print('0 - Finish order');
 }
 
 void main() {
+  print('ABC RETAIL STORE');
+
   int totalTransactions = 0;
   int totalItemsSold = 0;
   double grossSales = 0;
@@ -18,69 +62,36 @@ void main() {
   double highestSale = 0;
   int receiptNum = 1;
 
-  do {
-    String name = '';
-    while (true) {
-      stdout.write('Customer name: ');
-      name = (stdin.readLineSync() ?? '').trim();
-      if (name.isNotEmpty) break;
-        print('Name cannot be empty.');
-    }
+  while (true) {
+    final customer = readRequiredName('Customer name: ');
+    if (customer.isEmpty) break;
 
-    bool isMember = false;
-    while (true) {
-      stdout.write('Member? (Y/N): ');
-      String memInput = (stdin.readLineSync() ?? '').trim().toUpperCase();
-      if (memInput == 'Y') {
-        isMember = true;
-        break;
-      } else if (memInput == 'N') {
-        isMember = false;
-        break;
-      } else {
-        print('Enter Y or N.');
-      }
-    }
+    final isMember = readYesNo('Member? (Y/N): ');
+    print('Customer: $customer');
+    showMenu();
 
     int totalItems = 0;
     double gross = 0;
 
-    print('\n--- MENU ---');
-    print('101 - Keyboard (850.00)');
-    print('102 - Mouse (450.00)');
-    print('103 - USB Flash Drive (650.00)');
-    print('104 - Headset (1200.00)');
-    print('105 - Webcam (1500.00)');
-    print('0 - Finish order');
-
     while (true) {
-      stdout.write('Enter product code (0 to finish): ');
-      String code = (stdin.readLineSync() ?? '').trim();
+      final code = readLine('Enter product code (0 to finish): ');
+      if (code == null || code == '0') break;
 
-      if (code == '0') break;
-
-      String itemName;
-      double price = 0;
-
+      double? price;
       switch (code) {
         case '101':
-          itemName = 'Keyboard';
           price = 850.00;
           break;
         case '102':
-          itemName = 'Mouse';
           price = 450.00;
           break;
         case '103':
-          itemName = 'USB Flash Drive';
           price = 650.00;
           break;
         case '104':
-          itemName = 'Headset';
           price = 1200.00;
           break;
         case '105':
-          itemName = 'Webcam';
           price = 1500.00;
           break;
         default:
@@ -88,11 +99,10 @@ void main() {
           continue;
       }
 
-      stdout.write('Quantity: ');
-      int? qty = int.tryParse((stdin.readLineSync() ?? '').trim());
+      final qty = readWholeNumber('Quantity: ');
       if (qty == null || qty <= 0) {
         print('Invalid quantity.');
-      continue;
+        continue;
       }
 
       totalItems += qty;
@@ -107,33 +117,30 @@ void main() {
         discRate = 0.13;
       } else if (isMember) {
         discRate = 0.05;
-      } else {
-        discRate = 0.0;
       }
 
-      int discPct = (discRate * 100).round();
-      double discount = round2(gross * discRate);
-      double netSubtotal = round2(gross - discount);
-      double tax = round2(netSubtotal * 0.12);
-      double payable = round2(netSubtotal + tax);
+      final discPct = (discRate * 100).round();
+      final discount = round2(gross * discRate);
+      final netSubtotal = round2(gross - discount);
+      final tax = round2(netSubtotal * 0.12);
+      final payable = round2(netSubtotal + tax);
 
       double cash = 0;
       while (true) {
-        stdout.write('Cash payment (Due ${php(payable)}): ');
-        double? paid = double.tryParse((stdin.readLineSync() ?? '').trim());
+        final paid = readDecimal('Cash payment (Due ${pesos(payable)}): ');
         if (paid == null || paid.isNaN || !paid.isFinite || paid <= 0) {
           print('Invalid payment.');
           continue;
         }
         if (paid < payable) {
           print('Insufficient payment.');
-        continue;
+          continue;
         }
         cash = round2(paid);
         break;
       }
 
-      double change = round2(cash - payable);
+      final change = round2(cash - payable);
 
       totalTransactions++;
       totalItemsSold += totalItems;
@@ -150,48 +157,44 @@ void main() {
       print('\tCUSTOMER RECEIPT');
       print('====================================');
       print('Transaction No. : ${receiptNum.toString().padLeft(4, '0')}');
-      print('Customer : $name');
-      print('Membership : ${isMember ? "Member" : "Regular"}');
+      print('Customer        : $customer');
+      print('Membership      : ${isMember ? "Member" : "Regular"}');
       print('------------------------------------');
-      print('Total Items : $totalItems');
-      print('Gross Amount : ${php(gross)}');
-      print('Discount ($discPct%) : ${php(discount)}');
-      print('Net Subtotal : ${php(netSubtotal)}');
-      print('Sales Tax (12%) : ${php(tax)}');
+      print('Total Items     : $totalItems');
+      print('Gross Amount    : ${pesos(gross)}');
+      print('Discount ($discPct%) : ${pesos(discount)}');
+      print('Net Subtotal    : ${pesos(netSubtotal)}');
+      print('Sales Tax (12%) : ${pesos(tax)}');
       print('------------------------------------');
-      print('TOTAL PAYABLE : ${php(payable)}');
-      print('Cash Payment : ${php(cash)}');
-      print('CHANGE : ${php(change)}');
-      print('======================================');
+      print('TOTAL PAYABLE   : ${pesos(payable)}');
+      print('Cash Payment    : ${pesos(cash)}');
+      print('CHANGE          : ${pesos(change)}');
+      print('====================================');
       print('\tThank you for shopping!');
-      print('======================================\n');
-      
+      print('====================================\n');
+
       receiptNum++;
     }
 
-    String again = '';
-    while (true) {
-      stdout.write('Process another customer? (Y/N): ');
-      again = (stdin.readLineSync() ?? '').trim().toUpperCase();
-      if (again == 'Y' || again == 'N') break;
-        print('Enter Y or N.');
+    if (!readYesNo('Process another customer? (Y/N): ')) {
+      break;
     }
-    if (again != 'Y') break;
-      print('');
-  } while (true);
+    print('');
+  }
 
-  double averageSale = totalTransactions > 0 ? round2(totalSales / totalTransactions) : 0.0;
+  final averageSale =
+      totalTransactions > 0 ? round2(totalSales / totalTransactions) : 0.0;
 
   print('\n====================================');
   print('\tEND-OF-SESSION SALES');
   print('====================================');
   print('Total Transactions : $totalTransactions');
-  print('Total Items Sold : $totalItemsSold');
-  print('Gross Sales : ${php(grossSales)}');
-  print('Total Discounts : ${php(totalDiscounts)}');
-  print('Total Sales Tax : ${php(totalSalesTax)}');
-  print('Total Sales : ${php(totalSales)}');
-  print('Average Sale : ${php(averageSale)}');
-  print('Highest Sale : ${php(highestSale)}');
+  print('Total Items Sold   : $totalItemsSold');
+  print('Gross Sales        : ${pesos(grossSales)}');
+  print('Total Discounts    : ${pesos(totalDiscounts)}');
+  print('Total Sales Tax    : ${pesos(totalSalesTax)}');
+  print('Total Sales        : ${pesos(totalSales)}');
+  print('Average Sale       : ${pesos(averageSale)}');
+  print('Highest Sale       : ${pesos(highestSale)}');
   print('====================================');
 }
